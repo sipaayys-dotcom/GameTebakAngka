@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Tebak Angka</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .input-section {
+            margin: 20px 0;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="number"]:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 15px rgba(102,126,234,0.4);
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-tebak {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-tebak:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102,126,234,0.4);
+        }
+
+        .btn-reset {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #ee5a5a;
+            transform: translateY(-3px);
+        }
+
+        .message {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .message.hint-high {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .message.hint-low {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .message.win {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #eee;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .history {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 Tebak Angka</h1>
+        <p class="subtitle">Tebak angka rahasia antara 1 - 100</p>
+        
+        <div class="input-section">
+            <input type="number" id="guessInput" min="1" max="100" placeholder="Masukkan angka...">
+        </div>
+        
+        <button class="btn-tebak" onclick="checkGuess()">Tebak!</button>
+        <button class="btn-reset" onclick="resetGame()">🔄 Reset</button>
+        
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <div id="history" class="history" style="display: none;">
+            <strong>Riwayat:</strong> <span id="historyList"></span>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="attempts">0</div>
+                <div class="stat-label">Percobaan</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="bestScore">-</div>
+                <div class="stat-label">Skor Terbaik</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let secretNumber = generateRandomNumber();
+        let attempts = 0;
+        let guessHistory = [];
+        let bestScore = localStorage.getItem('bestScore') || null;
+
+        // Tampilkan skor terbaik jika ada
+        if (bestScore) {
+            document.getElementById('bestScore').textContent = bestScore;
+        }
+
+        function generateRandomNumber() {
+            return Math.floor(Math.random() * 100) + 1;
+        }
+
+        function checkGuess() {
+            const input = document.getElementById('guessInput');
+            const guess = parseInt(input.value);
+            const messageEl = document.getElementById('message');
+            const historyEl = document.getElementById('history');
+            const historyList = document.getElementById('historyList');
+
+            // Validasi input
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                messageEl.textContent = '⚠️ Masukkan angka 1-100!';
+                messageEl.className = 'message hint-high';
+                messageEl.style.display = 'block';
+                return;
+            }
+
+            attempts++;
+            guessHistory.push(guess);
+            document.getElementById('attempts').textContent = attempts;
+
+            // Tampilkan riwayat
+            historyEl.style.display = 'block';
+            historyList.textContent = guessHistory.join(', ');
+
+            if (guess === secretNumber) {
+                // Menang!
+                messageEl.innerHTML = `🎉 SELAMAT! Angkanya adalah <strong>${secretNumber}</strong>!<br>Kamu berhasil dalam ${attempts} percobaan!`;
+                messageEl.className = 'message win';
+                
+                // Update skor terbaik
+                if (!bestScore || attempts < bestScore) {
+                    bestScore = attempts;
+                    localStorage.setItem('bestScore', bestScore);
+                    document.getElementById('bestScore').textContent = bestScore;
+                    messageEl.innerHTML += '<br>🏆 REKOR BARU!';
+                }
+                
+                input.disabled = true;
+            } else if (guess > secretNumber) {
+                messageEl.textContent = '📉 Terlalu TINGGI! Coba angka lebih kecil.';
+                messageEl.className = 'message hint-high';
+            } else {
+                messageEl.textContent = '📈 Terlalu RENDAH! Coba angka lebih besar.';
+                messageEl.className = 'message hint-low';
+            }
+
+            messageEl.style.display = 'block';
+            input.value = '';
+            input.focus();
+        }
+
+        function resetGame() {
+            secretNumber = generateRandomNumber();
+            attempts = 0;
+            guessHistory = [];
+            
+            document.getElementById('attempts').textContent = '0';
+            document.getElementById('guessInput').disabled = false;
+            document.getElementById('guessInput').value = '';
+            document.getElementById('message').style.display = 'none';
+            document.getElementById('history').style.display = 'none';
+            document.getElementById('guessInput').focus();
+        }
+
+        // Enter untuk submit
+        document.getElementById('guessInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+    </script>
+</body>
+  </html>
